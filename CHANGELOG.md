@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- fix: a chunked message that took longer to send than a few acks lost its
+  later chunks. Each ack minted a reply key and only four are kept, while all
+  chunks ride one key, so the rest waited for a retry. Acks no longer carry a
+  key while a chunked message from that contact is still arriving. A 55 KB
+  message at about one envelope per second: 62 s before, 20 s after.
+- fix: `navio-p2pmsg` and `navio-p2pmsg/usermsg` ship the proof-of-work worker
+  next to themselves. It was only in `bus/`, so `MessagingClient` started no
+  workers and ground on the main thread. Browser bundles that serve the worker
+  themselves are not affected.
 - docs: Navio Core v0.2.2 is released and carries everything 0.2.x needs, so
   the README and the 0.2.0 notes now point at that release instead of at
   unmerged navio-core PRs, and list the node options some features depend on

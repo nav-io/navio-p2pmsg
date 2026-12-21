@@ -12,7 +12,12 @@ export default defineConfig({
     'devices/index': 'src/devices/index.ts',
     'backup/index': 'src/backup/index.ts',
     'stream/index': 'src/stream/index.ts',
+    // The grinder resolves its worker next to the file it was bundled into, and
+    // without splitting that is each of these three. Where the worker is
+    // missing, the proof of work silently runs on the main thread.
+    'pow-worker': 'src/bus/pow-worker.ts',
     'bus/pow-worker': 'src/bus/pow-worker.ts',
+    'usermsg/pow-worker': 'src/bus/pow-worker.ts',
   },
   format: ['esm', 'cjs'],
   dts: true,

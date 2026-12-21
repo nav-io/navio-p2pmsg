@@ -101,6 +101,14 @@ export class Reassembler {
     return concat(...ordered);
   }
 
+  /** Whether part of a signed message from `sender` has arrived and the rest has not. */
+  isReceivingFrom(sender: Uint8Array): boolean {
+    this.sweep();
+    const suffix = `:${toHex(sender)}`;
+    for (const key of this.pending.keys()) if (key.endsWith(suffix)) return true;
+    return false;
+  }
+
   private now(): number {
     return this.opts.now ? this.opts.now() : Date.now();
   }

@@ -10,7 +10,8 @@
  *
  * Resolving the worker script:
  *  - Node ESM (`dist/bus/index.js`): `new URL('./pow-worker.js', import.meta.url)`
- *    -> `dist/bus/pow-worker.js` (a separate tsup entry, self-contained).
+ *    -> `dist/bus/pow-worker.js` (a separate tsup entry). Every entry that
+ *    bundles this file needs one beside it; see `tsup.config.ts`.
  *  - Node CJS (`dist/bus/index.cjs`): esbuild leaves `import.meta.url` empty, so
  *    we fall back to `__filename` -> `dist/bus/pow-worker.cjs`.
  *  - Browser: bundlers (Vite, webpack 5, Rollup, Parcel) statically recognise

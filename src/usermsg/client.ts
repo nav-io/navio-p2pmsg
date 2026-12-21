@@ -1782,7 +1782,16 @@ export class MessagingClient extends Emitter<MessagingEvents> {
     // Carry our own reply key so the sender's next message to us rides a fresh
     // session key — unless this account has other devices, which could not
     // read a message addressed to a key only this one holds.
-    const replyPub = this.hasSiblingDevices() ? undefined : this.mintReplyKey(p.identity);
+    //
+    // And not in the middle of a chunked message: all of its chunks are
+    // encrypted to one reply key, and every key minted here pushes an older
+    // one out. At real difficulty a long message outlasts several acks, so its
+    // later chunks used to arrive for a key we had already dropped, and were
+    // only delivered by a retry half a minute later.
+    const replyPub =
+      this.hasSiblingDevices() || this.reassembler.isReceivingFrom(p.identity)
+        ? undefined
+        : this.mintReplyKey(p.identity);
     // Acks are signed like any other frame, so a secondary device acks with
     // its own key rather than being unable to ack at all.
     const inner = this.signInnerFrame(

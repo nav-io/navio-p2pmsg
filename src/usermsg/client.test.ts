@@ -234,6 +234,37 @@ describe('MessagingClient end to end (in-memory hub)', () => {
     await acked;
   });
 
+  it('delivers a chunked message that outlasts many acks without retrying', async () => {
+    const hub = new Hub();
+    const alice = await mk(hub, 31);
+    const bob = await mk(hub, 32, { ackDelayMs: 5 });
+    await alice.addContact(bob.bundle());
+    // Get past the prekey: only one-shot reply keys are ever dropped.
+    const acked = waitFor(alice, 'ack');
+    await alice.send(bob.identity, utf8('hello'));
+    await acked;
+    expect(alice.contacts.get(bob.identityBytes)?.nextKey).toBeDefined();
+
+    // Proof of work at real difficulty makes each chunk slower than an ack.
+    const busSend = alice.bus.send.bind(alice.bus);
+    alice.bus.send = async (...args) => {
+      await new Promise((r) => setTimeout(r, 150));
+      return busSend(...args);
+    };
+    const attempts: number[] = [];
+    alice.on('sent', (s) => attempts.push(s.attempt));
+    const payload = new Uint8Array(12 * 3300).map((_, i) => i % 251);
+    const got = waitFor(bob, 'message', (m) => m.payload.length === payload.length);
+    const done = waitFor(alice, 'ack');
+    await alice.send(bob.identity, payload);
+    expect((await got).payload).toEqual(payload);
+    await done;
+    expect(attempts.length).toBeGreaterThan(10);
+    expect(attempts.every((a) => a === 1)).toBe(true);
+    // The conversation is back on one-shot keys afterwards.
+    expect(alice.contacts.get(bob.identityBytes)?.nextKey).toBeDefined();
+  });
+
   it('retries when the recipient was offline and expires after ttl', async () => {
     const hub = new Hub();
     const alice = await mk(hub, 7);
